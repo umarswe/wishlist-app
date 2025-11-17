@@ -1,0 +1,451 @@
+{% comment %}
+  Wishlist Icon Block
+  Displays a customizable wishlist button for products
+{% endcomment %}
+
+{% assign product_id = block.settings.product.id | default: product.id %}
+{% assign is_wishlisted = false %}
+{% if block.settings.product.metafields.wishlist.items.value %}
+  {% assign wishlist_items = block.settings.product.metafields.wishlist.items.value %}
+  {% if wishlist_items contains product_id %}
+    {% assign is_wishlisted = true %}
+  {% endif %}
+{% endif %}
+
+<div class="wishlist-block" style="text-align: {{ block.settings.alignment }};" x-data="wishlist">
+  <button
+    type="button"
+    @click="addToWishlist()"
+    class="wishlist-button"
+    data-product-id="{{ product_id }}"
+    data-product-title="{{ product.title | default: block.settings.product.title | escape }}"
+    data-product-image="{{ product.featured_image | default: block.settings.product.featured_image | img_url: 'medium' }}"
+    data-wishlisted="{{ is_wishlisted }}"
+    style="
+      background-color: {{ block.settings.button_bg_color }};
+      border: {{ block.settings.border_width }}px solid {{ block.settings.border_color }};
+      border-radius: {{ block.settings.border_radius }}px;
+      padding: {{ block.settings.button_padding }}px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s ease;
+    "
+    onmouseover="this.style.backgroundColor='{{ block.settings.button_hover_color }}';"
+    onmouseout="this.style.backgroundColor='{{ block.settings.button_bg_color }}'; this.style.transform='scale(1)';"
+    onclick="toggleWishlist(this)"
+  >
+    {% comment %} Wishlist Icon {% endcomment %}
+    <span
+      class="wishlist-icon"
+      style="
+        font-size: {{ block.settings.icon_size }}px;
+        color: {{ block.settings.icon_color }};
+        line-height: 1;
+      "
+    >
+      {% if block.settings.icon_style == 'heart' %}
+        <svg
+          width="{{ block.settings.icon_size }}"
+          height="{{ block.settings.icon_size }}"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+      {% elsif block.settings.icon_style == 'heart_filled' %}
+        <svg
+          width="{{ block.settings.icon_size }}"
+          height="{{ block.settings.icon_size }}"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+        >
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+      {% elsif block.settings.icon_style == 'star' %}
+        <svg
+          width="{{ block.settings.icon_size }}"
+          height="{{ block.settings.icon_size }}"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+      {% elsif block.settings.icon_style == 'bookmark' %}
+        <svg
+          width="{{ block.settings.icon_size }}"
+          height="{{ block.settings.icon_size }}"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+      {% elsif block.settings.icon_style == 'plus' %}
+        <svg
+          width="{{ block.settings.icon_size }}"
+          height="{{ block.settings.icon_size }}"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+      {% endif %}
+    </span>
+
+    {% comment %} Wishlist Text {% endcomment %}
+    {% if block.settings.show_text %}
+      <span
+        class="wishlist-text"
+        style="
+          font-size: {{ block.settings.text_size }}px;
+          color: {{ block.settings.text_color }};
+          font-weight: {{ block.settings.text_weight }};
+          font-family: {{ block.settings.font_family }};
+        "
+      >
+        {% if is_wishlisted %}
+          {{ block.settings.wishlisted_text }}
+        {% else %}
+          {{ block.settings.default_text }}
+        {% endif %}
+      </span>
+    {% endif %}
+  </button>
+
+  {% comment %} Optional counter {% endcomment %}
+  {% if block.settings.show_counter %}
+    <div
+      class="wishlist-counter"
+      style="
+        margin-top: 8px;
+        font-size: {{ block.settings.counter_size }}px;
+        color: {{ block.settings.counter_color }};
+      "
+    >
+      <span id="wishlist-count-{{ product_id }}">
+        {% if block.settings.product.metafields.wishlist.count.value %}
+          {{ block.settings.product.metafields.wishlist.count.value }}
+        {% else %}
+          0
+        {% endif %}
+      </span>
+      {{ block.settings.counter_text }}
+    </div>
+  {% endif %}
+</div>
+
+<script>
+  function toggleWishlist(button) {
+    const productId = button.getAttribute('data-product-id');
+    const isWishlisted = button.getAttribute('data-wishlisted') === 'true';
+
+    // Toggle visual state
+    button.setAttribute('data-wishlisted', !isWishlisted);
+
+    // Update text if shown
+    const textElement = button.querySelector('.wishlist-text');
+    if (textElement) {
+      textElement.textContent = !isWishlisted ? '{{ block.settings.wishlisted_text }}' : '{{ block.settings.default_text }}';
+    }
+
+    // Update icon fill for heart style
+    const icon = button.querySelector('.wishlist-icon svg');
+    if (icon && '{{ block.settings.icon_style }}' === 'heart') {
+      icon.setAttribute('fill', !isWishlisted ? 'currentColor' : 'none');
+    }
+
+    // Get product and customer information from data attributes and page context
+    const productData = {
+      shop: '{{ shop.permanent_domain }}',
+      productId: productId,
+      productName: button.getAttribute('data-product-title') || '',
+      productImage: button.getAttribute('data-product-image') || '',
+      customerName: {% if customer %}{{ customer.name | json }}{% else %}null{% endif %},
+      customerEmail: {% if customer %}{{ customer.email | json }}{% else %}null{% endif %},
+      customerId: {% if customer %}{{ customer.id | json }}{% else %}null{% endif %}
+    };
+
+    const apiMethod = !isWishlisted ? 'POST' : 'DELETE';
+    
+    // Send to backend API
+    fetch('/apps/wishlist?shop={{ shop.permanent_domain }}', {
+      method: apiMethod,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(productData)
+    })
+    .then(response => response.json())
+    .then(data => {
+      console.log('Wishlist updated:', data);
+
+      // Show a success message
+      if (data.success) {
+        // You could add a toast notification here
+        console.log(data.message);
+      }
+
+      // Update counter if shown
+      {% if block.settings.show_counter %}
+      const counter = document.getElementById('wishlist-count-' + productId);
+      if (counter && data.count !== undefined) {
+        counter.textContent = data.count;
+      }
+      {% endif %}
+    })
+    .catch(error => {
+      console.error('Error updating wishlist:', error);
+      // Revert on error
+      button.setAttribute('data-wishlisted', isWishlisted);
+      if (textElement) {
+        textElement.textContent = isWishlisted ? '{{ block.settings.wishlisted_text }}' : '{{ block.settings.default_text }}';
+      }
+      if (icon && '{{ block.settings.icon_style }}' === 'heart') {
+        icon.setAttribute('fill', isWishlisted ? 'currentColor' : 'none');
+      }
+    });
+  }
+</script>
+
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+<script>
+  document.addEventListener('alpine:init', () => {
+    Alpine.data('wishlist', () => ({
+      is_wishlisted: false,
+
+      addToWishlist() {
+        this.is_wishlisted = !this.is_wishlisted;
+      },
+    }));
+  });  
+</script>
+
+<style>
+  .wishlist-icon svg {
+    transition: all 0.3s ease;
+  }
+
+  .wishlist-button[data-wishlisted="true"] .wishlist-icon svg {
+    {% if block.settings.icon_style == 'heart' %}
+      fill: {{ block.settings.icon_color }};
+    {% endif %}
+  }
+</style>
+
+{% schema %}
+{
+  "name": "Wishlist Button",
+  "target": "section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Product Settings"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "autofill": true
+    },
+    {
+      "type": "header",
+      "content": "Icon Settings"
+    },
+    {
+      "type": "select",
+      "id": "icon_style",
+      "label": "Icon Style",
+      "options": [
+        { "value": "heart", "label": "Heart (Outline)" },
+        { "value": "heart_filled", "label": "Heart (Filled)" },
+        { "value": "star", "label": "Star" },
+        { "value": "bookmark", "label": "Bookmark" },
+        { "value": "plus", "label": "Plus Circle" }
+      ],
+      "default": "heart"
+    },
+    {
+      "type": "range",
+      "id": "icon_size",
+      "label": "Icon Size",
+      "min": 16,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "color",
+      "id": "icon_color",
+      "label": "Icon Color",
+      "default": "#ff0066"
+    },
+    {
+      "type": "header",
+      "content": "Text Settings"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_text",
+      "label": "Show Text",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "default_text",
+      "label": "Default Text",
+      "default": "Add to Wishlist"
+    },
+    {
+      "type": "text",
+      "id": "wishlisted_text",
+      "label": "Wishlisted Text",
+      "default": "Saved to Wishlist"
+    },
+    {
+      "type": "range",
+      "id": "text_size",
+      "label": "Text Size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#333333"
+    },
+    {
+      "type": "select",
+      "id": "text_weight",
+      "label": "Text Weight",
+      "options": [
+        { "value": "300", "label": "Light" },
+        { "value": "400", "label": "Normal" },
+        { "value": "500", "label": "Medium" },
+        { "value": "600", "label": "Semi Bold" },
+        { "value": "700", "label": "Bold" }
+      ],
+      "default": "500"
+    },
+    {
+      "type": "text",
+      "id": "font_family",
+      "label": "Font Family",
+      "default": "inherit",
+      "info": "e.g., 'Arial, sans-serif' or 'inherit'"
+    },
+    {
+      "type": "header",
+      "content": "Button Styling"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Background Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_color",
+      "label": "Hover Background Color",
+      "default": "#f8f8f8"
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Border Color",
+      "default": "#e0e0e0"
+    },
+    {
+      "type": "range",
+      "id": "border_width",
+      "label": "Border Width",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "Border Radius",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "button_padding",
+      "label": "Button Padding",
+      "min": 4,
+      "max": 24,
+      "step": 2,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "select",
+      "id": "alignment",
+      "label": "Alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "header",
+      "content": "Counter Settings"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_counter",
+      "label": "Show Wishlist Counter",
+      "default": false,
+      "info": "Display count of users who wishlisted this product"
+    },
+    {
+      "type": "text",
+      "id": "counter_text",
+      "label": "Counter Text",
+      "default": "people added to wishlist"
+    },
+    {
+      "type": "range",
+      "id": "counter_size",
+      "label": "Counter Font Size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "counter_color",
+      "label": "Counter Color",
+      "default": "#666666"
+    }
+  ]
+}
+{% endschema %}
