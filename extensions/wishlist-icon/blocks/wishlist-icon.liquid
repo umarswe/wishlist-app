@@ -19,7 +19,7 @@
     class="wishlist-button"
     data-product-id="{{ product_id }}"
     data-product-title="{{ product.title | default: block.settings.product.title | escape }}"
-    data-product-image="{{ product.featured_image | default: block.settings.product.featured_image | img_url: 'medium' }}"
+    data-product-image="{{ product.featured_image | default: block.settings.product.featured_image | image_url: width: 1024 }}"
     data-wishlisted="{{ is_wishlisted }}"
     style="
       background-color: {{ block.settings.button_bg_color }};
@@ -216,6 +216,9 @@
       }
     });
   }
+
+  //Dispatch custom event to update header count
+  document.dispatchEvent(new CustomEvent('wishlistUpdated'));
 </script>
 
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>

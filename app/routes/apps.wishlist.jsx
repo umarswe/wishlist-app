@@ -3,11 +3,49 @@ import db from "../db.server";
 // This route handles public requests from the storefront via app proxy
 // URL pattern: /apps/wishlist (on storefront) -> proxied to this route
 
-export async function loader() {
-  return Response.json({
-    ok: true,
-    message: "Wishlist proxy API is working",
-  });
+export async function loader({ request }) {
+  const url = new URL(request.url);
+  const shop = url.searchParams.get("shop");
+  const customerId = url.searchParams.get("customerId");
+
+  if (!shop) {
+    return Response.json(
+      { 
+        success: false, 
+        message: "Missing shop parameter" 
+      },
+      { status: 400 }
+    );
+  }
+
+  try {
+    // Fetch wishlist items for this customer
+    const wishlistItems = await db.wishlist.findMany({
+      where: {
+        shop,
+        customerId: customerId || null,
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+
+    return Response.json({
+      success: true,
+      items: wishlistItems,
+      count: wishlistItems.length
+    });
+  } catch (error) {
+    console.error("Error fetching wishlist:", error);
+    return Response.json(
+      { 
+        success: false, 
+        message: "Failed to fetch wishlist items",
+        error: error.message 
+      },
+      { status: 500 }
+    );
+  }
 }
 
 export async function action({ request }) {
@@ -136,3 +174,4 @@ export async function action({ request }) {
     { status: 405 }
   );
 }
+
